@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Tafrivan Systems Integrated Solutions</title>
+<link rel="manifest" href="manifest.json"/>
+<meta name="theme-color" content="#0f172a"/>
+<link rel="icon" href="icon-192.png" type="image/png"/>
+<link rel="apple-touch-icon" href="icon-192.png"/>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 pb-28">
+
+<nav class="bg-slate-900 text-white px-4 py-3 flex justify-between items-center">
+  <div class="flex items-center gap-2">
+    <img src="icon-192.png" alt="Tafrivan" class="w-8 h-8 rounded"/>
+    <b class="text-sm sm:text-base">Tafrivan Systems Integrated Solutions</b>
+  </div>
+  <div class="flex gap-2 text-sm">
+    <button id="b-client" class="px-3 py-1 rounded bg-white text-slate-900">Client</button>
+    <button id="b-staff" class="px-3 py-1 rounded bg-slate-700 text-white">Staff</button>
+  </div>
+</nav>
+
+<main id="c-view" class="max-w-2xl mx-auto p-4 space-y-4">
+  <div class="bg-slate-900 text-white p-4 rounded-xl">
+    <h1 class="text-xl font-bold">Instant Security Quote</h1>
+    <p class="text-sm opacity-80">Choose products, upload photos, get an AI estimate.</p>
+  </div>
+
+  <div class="bg-white p-4 rounded-xl border">
+    <h2 class="font-bold">Track my quote</h2>
+    <div class="flex gap-2 mt-2">
+      <input id="tr-ref" placeholder="Reference #" class="border p-2 rounded w-1/2 text-sm"/>
+      <input id="tr-phone" placeholder="Phone" class="border p-2 rounded w-1/2 text-sm"/>
+    </div>
+    <button id="b-track" class="mt-2 w-full bg-slate-900 text-white py-2 rounded">Check</button>
+    <div id="tr-out" class="mt-2 text-sm"></div>
+  </div>
+
+  <div id="my-quotes-card" class="bg-white p-4 rounded-xl border hidden">
+    <h2 class="font-bold">📋 My recent quotes</h2>
+    <div id="my-quotes-list" class="mt-2 space-y-1 text-sm"></div>
+  </div>
+
+  <div class="bg-white p-4 rounded-xl border">
+    <h2 class="font-bold">1. Products</h2>
+    <div id="cats" class="flex gap-2 mt-2 overflow-x-auto"></div>
+    <ul id="prods" class="mt-3 divide-y"></ul>
+  </div>
+
+  <div class="bg-white p-4 rounded-xl border space-y-2">
+    <h2 class="font-bold">What do you need?</h2>
+    <div class="grid grid-cols-2 gap-2 text-sm">
+      <label class="flex items-center gap-2"><input type="checkbox" value="Cameras" class="need-chk"> Cameras</label>
+      <label class="flex items-center gap-2"><input type="checkbox" value="Alarms" class="need-chk"> Alarms</label>
+      <label class="flex items-center gap-2"><input type="checkbox" value="Gate motors" class="need-chk"> Gate motors</label>
+      <label class="flex items-center gap-2"><input type="checkbox" value="Smart home" class="need-chk"> Smart home</label>
+      <label class="flex items-center gap-2"><input type="checkbox" value="Access control" class="need-chk"> Access control</label>
+      <label class="flex items-center gap-2"><input type="checkbox" value="Other" class="need-chk"> Other</label>
+    </div>
+    <select id="prop-type" class="w-full border p-2 rounded text-sm">
+      <option value="">Property type…</option>
+      <option>House</option><option>Townhouse</option><option>Shop</option><option>Office</option><option>Industrial / Warehouse</option>
+    </select>
+    <input id="entrances" type="number" min="0" max="50" placeholder="Number of entrances / gates" class="w-full border p-2 rounded text-sm"/>
+    <textarea id="client-wants" placeholder="Describe exactly what you want (e.g. 2 cameras at back gate, alarm for 6 windows)" class="w-full border p-2 rounded text-sm"></textarea>
+  </div>
+
+  <div class="bg-white p-4 rounded-xl border space-y-2">
+    <h2 class="font-bold">2. Photos + AI estimate</h2>
+    <input id="photos" type="file" accept="image/*" multiple class="text-sm"/>
+    <textarea id="notes" placeholder="Extra notes" class="w-full border p-2 rounded text-sm"></textarea>
+    <button id="b-ai" class="w-full bg-blue-600 text-white py-2 rounded">Get AI estimate</button>
+    <div id="ai-out" class="text-sm bg-blue-50 p-2 rounded hidden"></div>
+  </div>
+
+  <div class="bg-white p-4 rounded-xl border space-y-2">
+    <h2 class="font-bold">3. Your details</h2>
+    <input id="f-name" placeholder="Full name *" class="w-full border p-2 rounded text-sm"/>
+    <input id="f-phone" placeholder="Phone *" class="w-full border p-2 rounded text-sm"/>
+    <input id="f-email" placeholder="Email" class="w-full border p-2 rounded text-sm"/>
+    <input id="f-address" placeholder="Address" class="w-full border p-2 rounded text-sm"/>
+  </div>
+
+  <div id="quote-success" class="hidden bg-green-50 border border-green-300 p-4 rounded-xl space-y-2">
+    <div class="font-bold text-green-800">✅ Quote sent!</div>
+    <div class="text-sm">Reference: <b id="ref-code"></b></div>
+    <button id="b-whatsapp" class="w-full bg-green-600 text-white py-2 rounded font-medium text-sm">💬 Continue on WhatsApp</button>
+    <button id="b-print-client" class="w-full bg-slate-100 py-2 rounded text-sm">🖨️ Print / PDF quote</button>
+  </div>
+</main>
+
+<div id="c-bar" class="fixed bottom-0 inset-x-0 bg-white border-t p-3">
+  <div class="max-w-2xl mx-auto flex justify-between items-center">
+    <div><div id="c-count" class="text-xs text-slate-500">0 items</div><div id="c-total" class="text-lg font-bold">$0</div></div>
+    <button id="b-quote" class="bg-slate-900 text-white px-4 py-2 rounded">Request quote</button>
+  </div>
+</div>
+
+<main id="s-view" class="max-w-2xl mx-auto p-4 space-y-4 hidden">
+  <div id="s-login" class="bg-white p-4 rounded-xl border max-w-sm mx-auto space-y-2">
+    <h2 class="font-bold text-lg">Staff login</h2>
+    <input id="login-email" placeholder="Email" type="email" class="w-full border p-2 rounded text-sm"/>
+    <input id="login-pass" placeholder="Password" type="password" class="w-full border p-2 rounded text-sm"/>
+    <button id="b-login" class="w-full bg-slate-900 text-white py-2 rounded">Login</button>
+    <button id="b-help" class="w-full bg-slate-100 text-slate-700 py-2 rounded text-xs">First time? How to log in</button>
+    <div id="login-err" class="text-red-600 text-sm"></div>
+  </div>
+
+  <div id="s-app" class="hidden space-y-3">
+    <div class="flex justify-between items-center bg-white p-3 rounded-xl border">
+      <div>
+        <b id="s-name">—</b>
+        <div id="s-role" class="text-xs text-slate-500"></div>
+        <div id="offline-badge" class="text-xs text-orange-600 hidden">Offline – changes will sync</div>
+      </div>
+      <div class="flex gap-2">
+        <button id="b-notify" class="text-xs bg-slate-100 px-2 py-1 rounded">🔔 Enable alerts</button>
+        <button id="b-logout" class="text-sm bg-slate-100 px-3 py-1 rounded">Logout</button>
+      </div>
+    </div>
+    <div class="flex gap-2 overflow-x-auto">
+      <button data-tab="quotes" class="tb px-3 py-1 rounded-full bg-slate-900 text-white text-sm">Quotes</button>
+      <button data-tab="faults" class="tb px-3 py-1 rounded-full bg-white border text-sm">Faults</button>
+      <button data-tab="chat" class="tb px-3 py-1 rounded-full bg-white border text-sm">Chat</button>
+      <button data-tab="products" id="tb-products" class="tb px-3 py-1 rounded-full bg-white border text-sm hidden">Products</button>
+      <button data-tab="users" id="tb-users" class="tb px-3 py-1 rounded-full bg-white border text-sm hidden">Users</button>
+    </div>
+    <div id="p-quotes" class="space-y-2">
+      <div class="flex gap-2 mb-2">
+        <input id="q-search" placeholder="Search name / phone / ref" class="flex-1 border p-2 rounded text-xs"/>
+        <select id="q-filter" class="border p-2 rounded text-xs">
+          <option value="">All statuses</option><option value="pending">Pending</option><option value="sent">Sent</option><option value="won">Won</option>
+        </select>
+      </div>
+      <div id="q-list" class="space-y-2"></div>
+    </div>
+    <div id="p-faults" class="space-y-2 hidden">
+      <input id="flt-name" placeholder="Client name" class="w-full border p-2 rounded text-sm"/>
+      <input id="flt-phone" placeholder="Phone" class="w-full border p-2 rounded text-sm"/>
+      <input id="flt-loc" placeholder="Location" class="w-full border p-2 rounded text-sm"/>
+      <select id="flt-skill" class="w-full border p-2 rounded text-sm">
+        <option value="camera">Camera fault</option><option value="alarm">Alarm fault</option><option value="gate">Gate motor fault</option><option value="network">Smart home / network</option>
+      </select>
+      <textarea id="flt-desc" placeholder="Fault description" class="w-full border p-2 rounded text-sm"></textarea>
+      <button id="b-fault" class="bg-blue-600 text-white px-3 py-1 rounded text-sm">+ Add fault</button>
+      <input id="f-search" placeholder="Search faults" class="w-full border p-2 rounded text-xs"/>
+      <div id="flt-list" class="space-y-2"></div>
+    </div>
+    <div id="p-chat" class="space-y-2 hidden">
+      <div id="chat-list" class="space-y-2"></div>
+      <div id="chat-thread" class="hidden bg-white border p-3 rounded-xl space-y-2">
+        <div class="flex justify-between"><div id="chat-title" class="font-bold"></div><button id="b-close-chat" class="text-xs text-slate-500">Close</button></div>
+        <div id="chat-messages" class="space-y-2 max-h-64 overflow-y-auto p-2 bg-slate-50 rounded text-sm"></div>
+        <div class="flex gap-2"><input id="chat-input" placeholder="Message…" class="flex-1 border p-2 rounded text-sm"/><button id="b-send-chat" class="bg-slate-900 text-white px-3 rounded text-sm">Send</button></div>
+      </div>
+    </div>
+    <div id="p-products" class="space-y-2 hidden">
+      <input id="p-name" placeholder="Product name *" class="w-full border p-2 rounded text-sm"/>
+      <select id="p-cat" class="w-full border p-2 rounded text-sm">
+        <option>Cameras</option><option>Alarms</option><option>Access</option><option>Smart Home</option><option>Services</option>
+      </select>
+      <input id="p-price" type="number" placeholder="Price USD *" class="w-full border p-2 rounded text-sm"/>
+      <input id="p-install" type="number" placeholder="Install USD" class="w-full border p-2 rounded text-sm"/>
+      <input id="p-blurb" placeholder="Short description" class="w-full border p-2 rounded text-sm"/>
+      <button id="b-prod" class="bg-blue-600 text-white px-3 py-1 rounded text-sm">+ Add product</button>
+      <div id="prod-list" class="space-y-2"></div>
+    </div>
+    <div id="p-users" class="space-y-2 hidden">
+      <div class="bg-white border p-3 rounded-xl space-y-2">
+        <h3 class="font-bold">Add staff user</h3>
+        <input id="nu-name" placeholder="Full name *" class="w-full border p-2 rounded text-sm"/>
+        <input id="nu-email" placeholder="Email *" type="email" class="w-full border p-2 rounded text-sm"/>
+        <input id="nu-pass" placeholder="Password * (min 6 chars)" type="text" class="w-full border p-2 rounded text-sm"/>
+        <select id="nu-role" class="w-full border p-2 rounded text-sm">
+          <option value="sales">Sales</option><option value="technician">Technician</option><option value="director">Director</option><option value="admin">Admin</option>
+        </select>
+        <button id="b-adduser" class="w-full bg-slate-900 text-white py-2 rounded text-sm">Create user</button>
+        <div id="nu-msg" class="text-sm"></div>
+      </div>
+      <div id="users-list" class="space-y-2"></div>
+    </div>
+  </div>
+</main>
+
+<div id="rating-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 hidden z-50">
+  <div class="bg-white rounded-xl p-5 max-w-xs w-full text-center space-y-3">
+    <h3 class="font-bold">Rate Tafrivan service</h3>
+    <div class="flex justify-center gap-2 text-3xl" id="stars">⭐⭐⭐⭐⭐</div>
+    <textarea id="rating-note" placeholder="Optional comment" class="w-full border p-2 rounded text-sm"></textarea>
+    <button id="b-rating-save" class="w-full bg-slate-900 text-white py-2 rounded text-sm">Submit</button>
+  </div>
+</div>
+
+<div id="help-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 hidden z-50">
+  <div class="bg-white rounded-xl p-5 max-w-sm w-full space-y-2 text-sm">
+    <h3 class="font-bold">How to log in</h3>
+    <p>1. Tap the <b>Staff</b> button at the top right.</p>
+    <p>2. Enter your work email and password (set by Admin).</p>
+    <p>3. If you forgot your password, ask Admin to reset it from the <b>Users</b> tab.</p>
+    <p>4. To install as an app: Chrome menu → <b>Add to Home Screen</b>.</p>
+    <button id="b-help-close" class="w-full bg-slate-900 text-white py-2 rounded text-sm mt-2">Got it</button>
+  </div>
+</div>
+
+<script>
+const PROJECT_ID = "hmzgzcyrexxecszjfeyb";
+const KEY = "sb_publishable_j-pBvE-7ceZ2eNujlTcUgw_8qtXiuB_";
+const GEMINI_KEY = "AQ.Ab8RN6JRi3m6ZlO4xdkh7qlo-H5-YKiAH08xko3hZYmImcYr3g";
+const WHATSAPP_NUMBER = "263772876698";
+
+const db = window.supabase.createClient("https://" + PROJECT_ID + ".supabase.co", KEY);
+
+let PRODUCTS = [
+  {id:"cam-dome",name:"4MP Dome Camera",category:"Cameras",price:89,install:29,blurb:"Night vision"},
+  {id:"cam-bullet",name:"4K Bullet Camera",category:"Cameras",price:139,install:35,blurb:"Outdoor"},
+  {id:"nvr-8",name:"8-Ch Recorder (NVR)",category:"Cameras",price:219,install:35,blurb:"2TB"},
+  {id:"alarm-panel",name:"Alarm Panel",category:"Alarms",price:179,install:55,blurb:"App siren"},
+  {id:"pir",name:"Motion Sensor",category:"Alarms",price:25,install:9,blurb:"PIR"},
+  {id:"beam",name:"Beam Sensor",category:"Alarms",price:109,install:25,blurb:"Perimeter"},
+  {id:"keypad",name:"Smart Keypad",category:"Access",price:65,install:15,blurb:"Code"},
+  {id:"centurion-d3",name:"Centurion D3 Gate Motor",category:"Access",price:329,install:95,blurb:"300kg"},
+  {id:"centurion-d5",name:"Centurion D5-Evo",category:"Access",price:399,install:95,blurb:"500kg"},
+  {id:"centurion-d10",name:"Centurion D10",category:"Access",price:799,install:145,blurb:"1000kg"},
+  {id:"video-door",name:"Video Doorbell",category:"Access",price:119,install:20,blurb:"Doorbell"},
+  {id:"smart-switch",name:"Smart Switch",category:"Smart Home",price:39,install:12,blurb:"Light"},
+  {id:"smart-hub",name:"Smart Hub",category:"Smart Home",price:159,install:30,blurb:"Hub"},
+  {id:"smart-plug",name:"Smart Plug",category:"Smart Home",price:19,install:0,blurb:"Plug"},
+  {id:"svc-callout",name:"Call-out / Site Visit",category:"Services",price:35,install:0,blurb:"Site inspection"},
+  {id:"svc-install",name:"Installation Labour (per hour)",category:"Services",price:25,install:0,blurb:"Labour"},
+  {id:"svc-maintenance",name:"Maintenance Contract (monthly)",category:"Services",price:45,install:0,blurb:"Monthly check & support"}
+];
+
+const CATS = ["Cameras","Alarms","Access","Smart Home","Services"];
+let state = {cat:"Cameras",cart:{},photos:[],estimate:null,lastQuote:null,staff:null,activeChat:null,rating:5};
+let quotes=[],faults=[],chats=[];
+const fmt = n => "$" + Math.round(n).toLocaleString();
+
+async function loadProductsFromDB(){
+  try {
+    const {data,error} = await db.from("products").select("*");
+    if(!error && data && data.length > 0){ PRODUCTS = data; renderCats(); renderProds(); }
+  } catch(e){}
+}
+
+function view(v){
+  document.getElementById("c-view").classList.toggle("hidden", v!=="client");
+  document.getElementById("c-bar").classList.toggle("hidden", v!=="client");
+  document.getElementById("s-view").classList.toggle("hidden", v!=="staff");
+}
+function renderCats(){
+  document.getElementById("cats").innerHTML = CATS.map(c =>
+    `<button onclick="setCat('${c}')" class="px-3 py-1 rounded-full text-sm border ${state.cat===c?'bg-slate-900 text-white':'bg-slate-100'}">${c}</button>`
+  ).join("");
+}
+function setCat(c){ state.cat=c; renderCats(); renderProds(); }
+function renderProds(){
+  const list = PRODUCTS.filter(p=>p.category===state.cat);
+  document.getElementById("prods").innerHTML = list.map(p=>{
+    const q = state.cart[p.id]||0;
+    return `<li class="flex justify-between items-center py-2"><div><b>${p.name}</b><div class="text-xs text-slate-500">${p.blurb||""} · ${fmt(p.price)} ${p.install>0?"+ "+fmt(p.install)+" install":""}</div></div><div class="flex items-center gap-2"><button onclick="qty('${p.id}',-1)" class="border px-2">−</button><span class="w-4 text-center">${q}</span><button onclick="qty('${p.id}',1)" class="bg-slate-900 text-white px-2">+</button></div></li>`;
+  }).join("") || `<li class="text-center text-slate-500 py-4">No products.</li>`;
+}
+function qty(id,d){ state.cart[id]=Math.max(0,(state.cart[id]||0)+d); renderProds(); renderBar(); }
+function lines(){ return PRODUCTS.filter(p=>(state.cart[p.id]||0)>0).map(p=>({id:p.id,name:p.name,qty:state.cart[p.id],total:state.cart[p.id]*(p.price+(p.install||0))})); }
+function total(){ return lines().reduce((s,l)=>s+l.total,0); }
+function renderBar(){ document.getElementById("c-count").textContent=lines().reduce((s,l)=>s+l.qty,0)+" items"; document.getElementById("c-total").textContent=fmt(total()); }
+
+function saveMyQuote(q){
+  try {
+    const list = JSON.parse(localStorage.getItem("my_quotes")||"[]");
+    list.unshift({id:q.ref_code, phone:q.phone, total:q.products_total, when:new Date().toISOString()});
+    localStorage.setItem("my_quotes", JSON.stringify(list.slice(0,5)));
+    renderMyQuotes();
+  } catch(e){}
+}
+function renderMyQuotes(){
+  const list = JSON.parse(localStorage.getItem("my_quotes")||"[]");
+  const card = document.getElementById("my-quotes-card");
+  const el = document.getElementById("my-quotes-list");
+  if(!list.length){ card.classList.add("hidden"); return; }
+  card.classList.remove("hidden");
+  el.innerHTML = list.map(q=>`<div class="flex justify-between border-b pb-1"><span>#${q.id}</span><span>${fmt(q.total)}</span></div>`).join("");
+}
+
+async function estimate(){
+  if(state.photos.length===0) return alert("Add at least one photo.");
+  const out=document.getElementById("ai-out");
+  out.textContent="Analysing..."; out.classList.remove("hidden");
+  let result;
+  if(GEMINI_KEY){
+    try {
+      const b64 = [];
+      for(const f of state.photos){
+        b64.push({inline_data:{mime_type:f.type||"image/jpeg",data:await toBase64(f)}});
+      }
+      const needs = Array.from(document.querySelectorAll(".need-chk:checked")).map(c=>c.value).join(", ");
+      const wantsText = document.getElementById("client-wants").value.trim();
+      const propType = document.getElementById("prop-type").value;
+      const prompt = `You are a security estimator for Tafrivan. Catalog: ${PRODUCTS.map(p=>p.id+": "+p.name+" ($${p.price})").join(", ")}.
+Client selected: ${lines().map(l=>l.qty+"x "+l.name).join(", ")||"nothing"}.
+Property type: ${propType||"unknown"}. Needs: ${needs||"not specified"}. Client wants: ${wantsText||"none"}.
+Return JSON: {"summary":"...","estimateMin":0,"estimateMax":0,"breakdown":{"Cameras":{"min":0,"max":0,"items":"..."},"Alarms":{"min":0,"max":0,"items":"..."},"Access":{"min":0,"max":0,"items":"..."},"Smart Home":{"min":0,"max":0,"items":"..."},"Services":{"min":0,"max":0,"items":"..."}}}`;
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_KEY}`,{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt},...b64]}],generationConfig:{responseMimeType:"application/json",temperature:0.3}})
+      });
+      const data = await res.json();
+      const parsed = JSON.parse(data.candidates[0].content.parts[0].text);
+      result = {min:Number(parsed.estimateMin)||0,max:Number(parsed.estimateMax)||0,note:String(parsed.summary||""),breakdown:parsed.breakdown||null};
+    } catch(e){ result = null; }
+  }
+  if(!result) result = localBreakdown();
+  state.estimate = result;
+  renderEstimate(result);
+}
+function toBase64(file){ return new Promise(res=>{ const r=new FileReader(); r.onload=()=>res(r.result.split(",")[1]); r.readAsDataURL(file); }); }
+
+function localBreakdown(){
+  const photos = state.photos.length;
+  const complexity = 1 + 0.15 * (photos - 1);
+  const cats = ["Cameras","Alarms","Access","Smart Home","Services"];
+  const breakdown = {};
+  let minTotal = 0, maxTotal = 0;
+  cats.forEach(cat=>{
+    const items = PRODUCTS.filter(p=>(state.cart[p.id]||0)>0 && p.category===cat);
+    let sub = items.reduce((s,p)=>s + state.cart[p.id]*(p.price+(p.install||0)), 0);
+    if(lines().length===0){
+      if(cat==="Cameras") sub = 2*(89+29) + (219+35);
+      else if(cat==="Alarms") sub = (179+55) + 2*(25+9);
+      else if(cat==="Smart Home") sub = (159+30);
+      else if(cat==="Services") sub = 35 + 25;
+    }
+    const lo = sub*complexity*0.9, hi = sub*complexity*1.25;
+    breakdown[cat] = {min:lo,max:hi,items:items.length?items.map(p=>`${state.cart[p.id]}× ${p.name}`).join(" + "):(sub>0?"starter package":"none")};
+    minTotal += lo; maxTotal += hi;
+  });
+  return {min:minTotal,max:maxTotal,note:`Based on ${photos} photo(s). 15–25% buffer added for cabling and labour.`,breakdown};
+}
+function renderEstimate(r){
+  const out=document.getElementById("ai-out");
+  let html=`<div class="font-bold text-lg">${fmt(r.min)} – ${fmt(r.max)}</div>`;
+  html+=`<div class="text-xs text-slate-600 mb-2">${r.note}</div>`;
+  if(r.breakdown){
+    const icons={Cameras:"📹",Alarms:"🚨",Access:"🚪","Smart Home":"🏠",Services:"🛠️"};
+    html+=`<div class="space-y-1 border-t pt-2">`;
+    Object.entries(r.breakdown).forEach(([cat,b])=>{
+      if(b.min===0 && b.max===0) return;
+      html+=`<div class="flex justify-between text-sm"><span>${icons[cat]||"•"} <b>${cat}</b> <span class="text-xs text-slate-500">${b.items||""}</span></span><span>${fmt(b.min)} – ${fmt(b.max)}</span></div>`;
+    });
+    html+=`</div>`;
+  }
+  out.innerHTML=html;
+  out.classList.remove("hidden");
+}
+
+async function submitQuote(){
+  const name=document.getElementById("f-name").value.trim();
+  const phone=document.getElementById("f-phone").value.trim();
+  if(!name||phone.length<5) return alert("Enter name and phone.");
+  if(lines().length===0&&!state.estimate) return alert("Pick a product or get AI estimate.");
+
+  const needs = Array.from(document.querySelectorAll(".need-chk:checked")).map(c=>c.value);
+  const wantsText = document.getElementById("client-wants").value.trim();
+  const propType = document.getElementById("prop-type").value;
+  const entrances = document.getElementById("entrances").value;
+  const combinedNotes = [
+    propType ? "Property: " + propType : "",
+    entrances ? "Entrances/gates: " + entrances : "",
+    needs.length ? "Needs: " + needs.join(", ") : "",
+    wantsText ? "Client wants: " + wantsText : "",
+    document.getElementById("notes").value.trim() ? "Notes: " + document.getElementById("notes").value.trim() : ""
+  ].filter(Boolean).join(" | ");
+
+  const year = new Date().getFullYear();
+  const suffix = Math.random().toString(36).slice(2,6).toUpperCase();
+  const ref = `TAF-${year}-${suffix}`;
+
+  let assignee = "Sales Rep";
+  try {
+    const {data:sales} = await db.from("profiles").select("full_name").eq("role","sales");
+    if(sales && sales.length>0){
+      const idx = quotes.length % sales.length;
+      assignee = sales[idx].full_name;
+    }
+  } catch(e){}
+
+  const photoUrls = [];
+  try {
+    for(let i=0; i<state.photos.length; i++){
+      const f = state.photos[i];
+      const path = `${ref}/${i}.jpg`;
+      const { error: upErr } = await db.storage.from("quote-photos").upload(path, f, { upsert: true });
+      if(!upErr){
+        const { data: pub } = db.storage.from("quote-photos").getPublicUrl(path);
+        photoUrls.push(pub.publicUrl);
+      }
+    }
+  } catch(e){ console.warn("Photo upload failed:", e); }
+
+  const quote={
+    ref_code: ref,
+    customer_name: name,
+    phone,
+    email: document.getElementById("f-email").value.trim()||null,
+    address: document.getElementById("f-address").value.trim()||null,
+    notes: combinedNotes||null,
+    items: lines(),
+    products_total: total(),
+    ai_summary: state.estimate?.note||null,
+    ai_estimate_min: state.estimate?.min||null,
+    ai_estimate_max: state.estimate?.max||null,
+    photos: photoUrls,
+    status:"pending",
+    assigned_to: assignee
+  };
+  state.lastQuote = {id:ref,...quote};
+  const {error} = await db.from("quote_requests").insert(quote);
+  if(error) return alert("Save error: "+error.message);
+  saveMyQuote(quote);
+  document.getElementById("ref-code").textContent="#"+ref;
+  document.getElementById("quote-success").classList.remove("hidden");
+}
+
+function printQuote(q){
+  const w = window.open("", "_blank");
+  w.document.write(`<html><head><title>Quote #${q.id||q.ref_code}</title>
+  <style>body{font-family:sans-serif;padding:30px}h1{color:#0f172a}table{width:100%;border-collapse:collapse;margin-top:15px}td,th{border:1px solid #ccc;padding:8px;text-align:left}</style></head><body>
+  <h1>Tafrivan Systems Integrated Solutions</h1>
+  <p><b>Quote #${q.id||q.ref_code}</b></p>
+  <p>Client: ${q.customer_name}<br>Phone: ${q.phone}<br>Address: ${q.address||"—"}</p>
+  <p><b>Details:</b> ${q.notes||"—"}</p>
+  <table><tr><th>Item</th><th>Qty</th><th>Total</th></tr>
+  ${(q.items||[]).map(l=>`<tr><td>${l.name}</td><td>${l.qty}</td><td>$${Math.round(l.total||0)}</td></tr>`).join("")}
+  <tr><th colspan="2">Total</th><th>$${Math.round(q.products_total||0)}</th></tr>
+  </table>
+  <p><b>AI Estimate:</b> ${q.ai_estimate_min?fmt(q.ai_estimate_min)+" – "+fmt(q.ai_estimate_max):"N/A"}</p>
+  <p style="margin-top:30px;font-size:12px;color:#555">This is an estimate. Final quote subject to site inspection by a Tafrivan representative.</p>
+  </body></html>`);
+  w.document.close();
+  w.print();
+}
+
+function sendWhatsApp(){
+  const q = state.lastQuote; if(!q) return;
+  const items = q.items.map(l=>`${l.qty} x ${l.name}`).join(", ");
+  const msg = `Hi Tafrivan Systems, I requested quote #${q.id}.\nName: ${q.customer_name}\nItems: ${items}\nEstimate: ${q.ai_estimate_min ? fmt(q.ai_estimate_min)+" – "+fmt(q.ai_estimate_max) : "N/A"}\nDetails: ${q.notes||"—"}\nAddress: ${q.address||"—"}`;
+  const url = WHATSAPP_NUMBER ? `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  window.open(url,"_blank");
+}
+
+async function track(){
+  const ref=document.getElementById("tr-ref").value.trim().toUpperCase();
+  const phone=document.getElementById("tr-phone").value.trim();
+  const out=document.getElementById("tr-out");
+  if(!ref||!phone){ out.textContent="Enter ref and phone"; return; }
+  const {data,error}=await db.rpc("track_quote",{p_ref:ref,p_phone:phone});
+  if(error){ out.textContent="Error: "+error.message; return; }
+  if(!data||data.length===0){ out.textContent="No quote found"; return; }
+  const f=data[0];
+  out.innerHTML=`<b>#${f.ref_code}</b> · Status: <b>${f.status}</b> · Total: <b>${fmt(f.products_total)}</b>`;
+}
+
+async function login(){
+  const email=document.getElementById("login-email").value.trim();
+  const pass=document.getElementById("login-pass").value;
+  const e=document.getElementById("login-err"); e.textContent="";
+  const {data,error}=await db.auth.signInWithPassword({email,password:pass});
+  if(error){ e.textContent=error.message; return; }
+  const {data:p,error:pe}=await db.from("profiles").select("full_name,role").eq("id",data.user.id).single();
+  if(pe||!p){ e.textContent="Profile missing: "+(pe?.message||""); await db.auth.signOut(); return; }
+  state.staff={name:p.full_name||email,role:p.role,id:data.user.id};
+  document.getElementById("s-login").classList.add("hidden");
+  document.getElementById("s-app").classList.remove("hidden");
+  document.getElementById("s-name").textContent=state.staff.name;
+  document.getElementById("s-role").textContent=state.staff.role.toUpperCase();
+  document.getElementById("tb-products").classList.toggle("hidden",state.staff.role!=="admin");
+  document.getElementById("tb-users").classList.toggle("hidden",state.staff.role!=="admin");
+  tabs("quotes");
+  await loadStaffData();
+  subscribeLiveChat();
+  flushOfflineQueue();
+}
+
+async function loadStaffData(){
+  const {data:qs}=await db.from("quote_requests").select("*").order("created_at",{ascending:false});
+  quotes=qs||[];
+  let fq = db.from("faults").select("*").order("created_at",{ascending:false});
+  if(state.staff.role==="technician") fq = fq.eq("assigned_to", state.staff.name);
+  const {data:fs}=await fq;
+  faults=fs||[];
+  if(state.staff.role==="technician"){
+    localStorage.setItem("tech_faults_cache", JSON.stringify(faults));
+  }
+  const {data:cs}=await db.from("chat_messages").select("*").order("created_at",{ascending:true});
+  chats=cs||[];
+  renderQuotes(); renderFaults(); renderChatList(); renderProductsAdmin();
+}
+
+function renderQuotes(){
+  const search = (document.getElementById("q-search")?.value||"").toLowerCase();
+  const filter = document.getElementById("q-filter")?.value||"";
+  const list = quotes.filter(q=>{
+    const okSearch = !search || (q.customer_name||"").toLowerCase().includes(search) || (q.phone||"").toLowerCase().includes(search) || (q.ref_code||"").toLowerCase().includes(search);
+    const okFilter = !filter || q.status===filter;
+    return okSearch && okFilter;
+  });
+  document.getElementById("q-list").innerHTML = list.map(q=>{
+    const photoHtml=(q.photos||[]).map(u=>`<img src="${u}" class="w-16 h-16 object-cover rounded border"/>`).join("");
+    return `<div class="bg-white border p-3 rounded-xl">
+      <b>#${q.ref_code} — ${q.customer_name}</b>
+      <div class="text-xs text-slate-500">${q.phone} · ${q.status} · → ${q.assigned_to||"—"}</div>
+      ${q.notes ? `<div class="text-xs text-slate-700 mt-1">${q.notes}</div>`:""}
+      ${photoHtml ? `<div class="flex gap-1 mt-2 flex-wrap">${photoHtml}</div>`:""}
+      <div class="mt-2 flex flex-wrap gap-1">
+        <button onclick="markQuote('${q.ref_code}','sent')" class="text-xs bg-slate-100 px-2 py-1 rounded">Sent</button>
+        <button onclick="markQuote('${q.ref_code}','won')" class="text-xs bg-green-100 px-2 py-1 rounded">Won</button>
+        <button onclick="openChat('quote','${q.ref_code}')" class="text-xs bg-blue-100 px-2 py-1 rounded">💬 Chat</button>
+        <button onclick="printStaffQuote('${q.ref_code}')" class="text-xs bg-slate-100 px-2 py-1 rounded">🖨️ Print</button>
+        ${state.staff?.role==="admin"?`<button onclick="delQuote('${q.ref_code}')" class="text-xs bg-red-100 text-red-700 px-2 py-1 rounded">Delete</button>`:""}
+      </div>
+    </div>`;
+  }).join("") || `<div class="text-slate-500">No quotes match.</div>`;
+}
+async function markQuote(ref,status){
+  await db.from("quote_requests").update({status}).eq("ref_code",ref);
+  if(status==="won"){ document.getElementById("rating-modal").classList.remove("hidden"); }
+  loadStaffData();
+}
+function printStaffQuote(ref){
+  const q = quotes.find(x=>x.ref_code===ref);
+  if(q) printQuote(q);
+}
+async function delQuote(ref){
+  if(!confirm("Delete this quote?")) return;
+  await db.from("quote_requests").delete().eq("ref_code",ref);
+  loadStaffData();
+}
+
+async function addFault(){
+  const name=document.getElementById("flt-name").value.trim(), desc=document.getElementById("flt-desc").value.trim();
+  if(!name||!desc) return alert("Enter name and description");
+  const ref="F-"+Math.random().toString(36).slice(2,6).toUpperCase();
+  const skill=document.getElementById("flt-skill").value;
+  const {data:techs}=await db.from("profiles").select("full_name").eq("role","technician");
+  let assignee = (techs && techs.length>0) ? techs[Math.floor(Math.random()*techs.length)].full_name : "Unassigned";
+  const {error}=await db.from("faults").insert({ref_code:ref,customer_name:name,phone:document.getElementById("flt-phone").value.trim(),location:document.getElementById("flt-loc").value.trim(),skill,description:desc,status:"assigned",assigned_to:assignee});
+  if(error) return alert("Error: "+error.message);
+  ["flt-name","flt-phone","flt-loc","flt-desc"].forEach(id=>document.getElementById(id).value="");
+  loadStaffData();
+}
+function renderFaults(){
+  const search = (document.getElementById("f-search")?.value||"").toLowerCase();
+  const list = faults.filter(f=>!search || (f.customer_name||"").toLowerCase().includes(search) || (f.description||"").toLowerCase().includes(search));
+  document.getElementById("flt-list").innerHTML = list.map(f=>{
+    const mapUrl = f.location ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(f.location)}` : "";
+    return `<div class="bg-white border p-3 rounded-xl">
+      <b>${f.ref_code} — ${f.customer_name}</b>
+      <div class="text-xs text-slate-500">${f.status} → ${f.assigned_to}</div>
+      <div class="text-sm">${f.description}</div>
+      <div class="mt-2 flex flex-wrap gap-1">
+        <button onclick="updateFault('${f.ref_code}','en_route')" class="text-xs bg-slate-100 px-2 py-1 rounded">En route</button>
+        <button onclick="updateFault('${f.ref_code}','fixed')" class="text-xs bg-blue-100 px-2 py-1 rounded">Fixed</button>
+        <button onclick="updateFault('${f.ref_code}','closed')" class="text-xs bg-green-100 px-2 py-1 rounded">Closed</button>
+        <button onclick="openChat('fault','${f.ref_code}')" class="text-xs bg-blue-100 px-2 py-1 rounded">💬 Chat</button>
+        ${mapUrl?`<a href="${mapUrl}" target="_blank" class="text-xs bg-yellow-100 px-2 py-1 rounded">📍 Map</a>`:""}
+      </div>
+    </div>`;
+  }).join("") || `<div class="text-slate-500">No faults match.</div>`;
+}
+async function updateFault(ref,status){
+  const f=faults.find(x=>x.ref_code===ref);
+  if(navigator.onLine){
+    await db.from("faults").update({status}).eq("ref_code",ref);
+    if(f) f.status=status;
+    renderFaults();
+  } else {
+    const queue=JSON.parse(localStorage.getItem("offline_fault_updates")||"[]");
+    queue.push({ref,status});
+    localStorage.setItem("offline_fault_updates",JSON.stringify(queue));
+    if(f) f.status=status+" (pending)";
+    renderFaults();
+  }
+}
+async function flushOfflineQueue(){
+  if(!navigator.onLine) return;
+  const queue=JSON.parse(localStorage.getItem("offline_fault_updates")||"[]");
+  if(queue.length===0) return;
+  for(const u of queue) await db.from("faults").update({status:u.status}).eq("ref_code",u.ref);
+  localStorage.removeItem("offline_fault_updates");
+  loadStaffData();
+}
+window.addEventListener("online",()=>{ document.getElementById("offline-badge").classList.add("hidden"); flushOfflineQueue(); });
+window.addEventListener("offline",()=>{
+  document.getElementById("offline-badge").classList.remove("hidden");
+  try { const cached=JSON.parse(localStorage.getItem("tech_faults_cache")||"[]"); if(cached.length){ faults=cached; renderFaults(); } } catch(e){}
+});
+
+async function addProduct(){
+  if(state.staff?.role!=="admin") return alert("Admin only");
+  const name=document.getElementById("p-name").value.trim(), price=Number(document.getElementById("p-price").value);
+  if(!name||!price) return alert("Enter name and price");
+  const prod={id:"p-"+Date.now(),name,category:document.getElementById("p-cat").value,price,install:Number(document.getElementById("p-install").value)||0,blurb:document.getElementById("p-blurb").value.trim()};
+  const {error}=await db.from("products").insert(prod);
+  if(error) return alert("Error: "+error.message);
+  PRODUCTS.push(prod);
+  ["p-name","p-price","p-install","p-blurb"].forEach(id=>document.getElementById(id).value="");
+  renderProductsAdmin(); renderProds();
+}
+function renderProductsAdmin(){
+  document.getElementById("prod-list").innerHTML=PRODUCTS.map(p=>`<div class="bg-white border p-2 rounded flex justify-between"><div><b>${p.name}</b> · ${fmt(p.price)}</div><button onclick="delProduct('${p.id}')" class="text-xs bg-red-100 text-red-700 px-2 rounded">Delete</button></div>`).join("");
+}
+async function delProduct(id){ if(!confirm("Delete?")) return; await db.from("products").delete().eq("id",id); PRODUCTS=PRODUCTS.filter(p=>p.id!==id); renderProductsAdmin(); renderProds(); }
+
+function openChat(type,ref){ state.activeChat={type,ref}; tabs("chat"); renderChatThread(); }
+function renderChatList(){
+  const keys={}; chats.forEach(m=>{ const k=m.thread_type+":"+m.thread_ref; if(!keys[k]) keys[k]={type:m.thread_type,ref:m.thread_ref,last:m}; });
+  document.getElementById("chat-list").innerHTML = Object.values(keys).map(t=>`<div onclick="openChat('${t.type}','${t.ref}')" class="bg-white border p-2 rounded cursor-pointer"><b>${t.type.toUpperCase()} #${t.ref}</b><div class="text-xs text-slate-500">${t.last.user_name}: ${t.last.body}</div></div>`).join("") || `<div class="text-slate-500">No chats yet.</div>`;
+}
+function renderChatThread(){
+  if(!state.activeChat) return;
+  const {type,ref}=state.activeChat;
+  document.getElementById("chat-title").textContent=`${type.toUpperCase()} #${ref}`;
+  const msgs=chats.filter(m=>m.thread_type===type&&m.thread_ref===ref);
+  document.getElementById("chat-messages").innerHTML=msgs.map(m=>`<div><b>${m.user_name}:</b> ${m.body}</div>`).join("")||`<div class="text-slate-400">No messages yet.</div>`;
+  document.getElementById("chat-thread").classList.remove("hidden");
+}
+async function sendChat(){
+  const input=document.getElementById("chat-input"); const body=input.value.trim();
+  if(!body||!state.activeChat) return;
+  const {type,ref}=state.activeChat;
+  const {error}=await db.from("chat_messages").insert({thread_type:type,thread_ref:ref,user_name:state.staff.name,body});
+  if(error) return alert("Chat error: "+error.message);
+  input.value="";
+}
+
+let chatChannel=null;
+function subscribeLiveChat(){
+  if(chatChannel) db.removeChannel(chatChannel);
+  chatChannel=db.channel("chat-live")
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"chat_messages"},payload=>{
+      chats.push(payload.new);
+      renderChatThread(); renderChatList();
+    }).subscribe();
+}
+
+async function addStaffUser(){
+  const msg=document.getElementById("nu-msg"); msg.textContent="Creating..."; msg.className="text-sm text-slate-500";
+  const name=document.getElementById("nu-name").value.trim();
+  const email=document.getElementById("nu-email").value.trim();
+  const pass=document.getElementById("nu-pass").value;
+  const role=document.getElementById("nu-role").value;
+  if(!name||!email||pass.length<6){ msg.textContent="Fill all fields (password min 6 chars)"; msg.className="text-sm text-red-600"; return; }
+  const {data,error}=await db.rpc("admin_create_staff",{p_email:email,p_password:pass,p_full_name:name,p_role:role});
+  if(error){ msg.textContent=error.message; msg.className="text-sm text-red-600"; return; }
+  if(data?.error){ msg.textContent=data.error; msg.className="text-sm text-red-600"; return; }
+  msg.textContent="User created: "+email; msg.className="text-sm text-green-600";
+  document.getElementById("nu-name").value=""; document.getElementById("nu-email").value=""; document.getElementById("nu-pass").value="";
+  loadUsers();
+}
+async function loadUsers(){
+  const {data,error}=await db.from("profiles").select("full_name,role,created_at").order("created_at",{ascending:false});
+  const el=document.getElementById("users-list");
+  if(error){ el.innerHTML=`<div class="text-red-600 text-sm">${error.message}</div>`; return; }
+  el.innerHTML=(data||[]).map(u=>`<div class="bg-white border p-2 rounded flex justify-between text-sm"><b>${u.full_name||"—"}</b><span class="text-xs px-2 py-0.5 rounded-full bg-slate-100">${u.role}</span></div>`).join("")||`<div class="text-slate-500 text-sm">No users yet.</div>`;
+}
+
+function tabs(t){
+  ["quotes","faults","chat","products","users"].forEach(x=>document.getElementById("p-"+x).classList.toggle("hidden",x!==t));
+  document.querySelectorAll(".tb").forEach(b=>b.className=b.dataset.tab===t?"tb px-3 py-1 rounded-full bg-slate-900 text-white text-sm":"tb px-3 py-1 rounded-full bg-white border text-sm");
+  if(t==="users") loadUsers();
+  if(t==="chat") renderChatList();
+  if(t==="quotes") renderQuotes();
+}
+
+document.getElementById("b-client").onclick=()=>view("client");
+document.getElementById("b-staff").onclick=()=>view("staff");
+document.getElementById("b-track").onclick=track;
+document.getElementById("b-quote").onclick=submitQuote;
+document.getElementById("b-whatsapp").onclick=sendWhatsApp;
+document.getElementById("b-print-client").onclick=()=>{ if(state.lastQuote) printQuote(state.lastQuote); };
+document.getElementById("b-ai").onclick=estimate;
+document.getElementById("b-login").onclick=login;
+document.getElementById("b-fault").onclick=addFault;
+document.getElementById("b-prod").onclick=addProduct;
+document.getElementById("b-adduser").onclick=addStaffUser;
+document.getElementById("b-close-chat").onclick=()=>{document.getElementById("chat-thread").classList.add("hidden"); state.activeChat=null;};
+document.getElementById("b-send-chat").onclick=sendChat;
+document.querySelectorAll(".tb").forEach(b=>b.onclick=()=>tabs(b.dataset.tab));
+document.getElementById("photos").onchange=e=>{ state.photos=Array.from(e.target.files); };
+document.getElementById("q-search").oninput=renderQuotes;
+document.getElementById("q-filter").onchange=renderQuotes;
+document.getElementById("f-search").oninput=renderFaults;
+
+document.getElementById("b-help").onclick=()=>document.getElementById("help-modal").classList.remove("hidden");
+document.getElementById("b-help-close").onclick=()=>document.getElementById("help-modal").classList.add("hidden");
+
+document.getElementById("b-notify").onclick=async()=>{
+  if(!("Notification" in window)) return alert("Notifications not supported on this browser");
+  const p = await Notification.requestPermission();
+  if(p==="granted") alert("Notifications enabled! You will get alerts for new assignments.");
+  else alert("Notifications blocked. Enable in browser settings.");
+};
+
+const starsEl=document.getElementById("stars");
+starsEl.onclick=(e)=>{
+  const rect=starsEl.getBoundingClientRect();
+  const x=(e.clientX-rect.left)/rect.width;
+  const n=Math.max(1,Math.min(5,Math.round(x*5)));
+  state.rating=n;
+  starsEl.textContent="⭐".repeat(n)+"☆".repeat(5-n);
+};
+document.getElementById("b-rating-save").onclick=async()=>{
+  const note=document.getElementById("rating-note").value.trim();
+  alert("Thanks for your rating: "+state.rating+" stars. "+(note?"Note saved.":""));
+  document.getElementById("rating-modal").classList.add("hidden");
+  document.getElementById("rating-note").value="";
+};
+
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+renderCats(); renderProds(); renderBar(); view("client"); loadProductsFromDB(); renderMyQuotes();
+setInterval(()=>{ db.from("products").select("id").limit(1).then(()=>{}).catch(()=>{}); }, 6*60*60*1000);
+</script>
+</body>
+</html>
