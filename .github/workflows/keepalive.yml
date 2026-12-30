@@ -11,13 +11,17 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Ping Supabase
+      - name: Insert row into keep_alive
         run: |
-          curl --fail -s "${{ secrets.SUPABASE_URL }}/rest/v1/keep_alive?select=id&limit=1" \
+          curl --fail -s -X POST "${{ secrets.SUPABASE_URL }}/rest/v1/keep_alive" \
             -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
-            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}"
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}" \
+            -H "Content-Type: application/json" \
+            -d '{}'
+
       - name: Checkout repo
         uses: actions/checkout@v4
+
       - name: Keep schedule alive
         run: |
           date -u > .keepalive
