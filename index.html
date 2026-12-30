@@ -125,7 +125,7 @@
     <div class="flex gap-2 overflow-x-auto">
       <button data-tab="quotes" class="tb px-3 py-1 rounded-full bg-slate-900 text-white text-sm">Quotes</button>
       <button data-tab="faults" class="tb px-3 py-1 rounded-full bg-white border text-sm">Faults</button>
-      <button data-tab="chat" class="tb px-3 py-1 rounded-full bg-white border text-sm">Chat</button>
+      <button data-tab="chat" id="tb-chat" class="tb px-3 py-1 rounded-full bg-white border text-sm relative">Chat<span id="chat-badge" class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full px-1">0</span></button>
       <button data-tab="products" id="tb-products" class="tb px-3 py-1 rounded-full bg-white border text-sm hidden">Products</button>
       <button data-tab="users" id="tb-users" class="tb px-3 py-1 rounded-full bg-white border text-sm hidden">Users</button>
     </div>
@@ -155,7 +155,15 @@
       <div id="chat-thread" class="hidden bg-white border p-3 rounded-xl space-y-2">
         <div class="flex justify-between"><div id="chat-title" class="font-bold"></div><button id="b-close-chat" class="text-xs text-slate-500">Close</button></div>
         <div id="chat-messages" class="space-y-2 max-h-64 overflow-y-auto p-2 bg-slate-50 rounded text-sm"></div>
-        <div class="flex gap-2"><input id="chat-input" placeholder="Message…" class="flex-1 border p-2 rounded text-sm"/><button id="b-send-chat" class="bg-slate-900 text-white px-3 rounded text-sm">Send</button></div>
+        <div class="flex gap-2 items-center">
+          <label class="cursor-pointer text-slate-600 text-lg">
+            📎
+            <input id="chat-file" type="file" class="hidden"/>
+          </label>
+          <input id="chat-input" placeholder="Message…" class="flex-1 border p-2 rounded text-sm"/>
+          <button id="b-send-chat" class="bg-slate-900 text-white px-3 rounded text-sm">Send</button>
+        </div>
+        <div id="chat-file-name" class="text-xs text-slate-500"></div>
       </div>
     </div>
     <div id="p-products" class="space-y-2 hidden">
@@ -235,7 +243,7 @@ let PRODUCTS = [
 ];
 
 const CATS = ["Cameras","Alarms","Access","Smart Home","Services"];
-let state = {cat:"Cameras",cart:{},photos:[],estimate:null,lastQuote:null,staff:null,activeChat:null,rating:5};
+let state = {cat:"Cameras",cart:{},photos:[],estimate:null,lastQuote:null,staff:null,activeChat:null,rating:5,chatFile:null,lastRead:{}};
 let quotes=[],faults=[],chats=[];
 const fmt = n => "$" + Math.round(n).toLocaleString();
 
@@ -477,27 +485,56 @@ async function login(){
   document.getElementById("s-app").classList.remove("hidden");
   document.getElementById("s-name").textContent=state.staff.name;
   document.getElementById("s-role").textContent=state.staff.role.toUpperCase();
-  document.getElementById("tb-products").classList.toggle("hidden",state.staff.role!=="admin");
-  document.getElementById("tb-users").classList.toggle("hidden",state.staff.role!=="admin");
-  tabs("quotes");
+
+  const role = state.staff.role;
+
+  document.querySelector('[data-tab="quotes"]').classList.toggle("hidden", role==="technician");
+  document.querySelector('[data-tab="faults"]').classList.toggle("hidden", role==="sales");
+  document.querySelector('[data-tab="products"]').classList.toggle("hidden", role!=="admin");
+  document.querySelector('[data-tab="users"]').classList.toggle("hidden", role!=="admin");
+
+  let defaultTab = "quotes";
+  if(role==="technician") defaultTab = "faults";
+
+  tabs(defaultTab);
   await loadStaffData();
   subscribeLiveChat();
   flushOfflineQueue();
 }
 
 async function loadStaffData(){
-  const {data:qs}=await db.from("quote_requests").select("*").order("created_at",{ascending:false});
-  quotes=qs||[];
-  let fq = db.from("faults").select("*").order("created_at",{ascending:false});
-  if(state.staff.role==="technician") fq = fq.eq("assigned_to", state.staff.name);
-  const {data:fs}=await fq;
-  faults=fs||[];
-  if(state.staff.role==="technician"){
-    localStorage.setItem("tech_faults_cache", JSON.stringify(faults));
+  const role = state.staff.role;
+
+  if(role === "technician"){
+    quotes = [];
+  } else {
+    const {data:qs} = await db.from("quote_requests").select("*").order("created_at",{ascending:false});
+    quotes = qs||[];
   }
-  const {data:cs}=await db.from("chat_messages").select("*").order("created_at",{ascending:true});
-  chats=cs||[];
-  renderQuotes(); renderFaults(); renderChatList(); renderProductsAdmin();
+
+  if(role === "sales"){
+    faults = [];
+  } else {
+    let fq = db.from("faults").select("*").order("created_at",{ascending:false});
+    if(role === "technician") fq = fq.eq("assigned_to", state.staff.name);
+    const {data:fs} = await fq;
+    faults = fs||[];
+    if(role === "technician"){
+      localStorage.setItem("tech_faults_cache", JSON.stringify(faults));
+    }
+  }
+
+  const {data:cs} = await db.from("chat_messages").select("*").order("created_at",{ascending:true});
+  if(role === "technician"){
+    const ownRefs = new Set(faults.map(f=>f.ref_code));
+    chats = (cs||[]).filter(m => m.thread_type==="fault" && ownRefs.has(m.thread_ref));
+  } else if(role === "sales"){
+    chats = (cs||[]).filter(m => m.thread_type==="quote");
+  } else {
+    chats = cs||[];
+  }
+
+  renderQuotes(); renderFaults(); renderChatList(); renderProductsAdmin(); updateChatBadge();
 }
 
 function renderQuotes(){
@@ -615,26 +652,76 @@ function renderProductsAdmin(){
 }
 async function delProduct(id){ if(!confirm("Delete?")) return; await db.from("products").delete().eq("id",id); PRODUCTS=PRODUCTS.filter(p=>p.id!==id); renderProductsAdmin(); renderProds(); }
 
-function openChat(type,ref){ state.activeChat={type,ref}; tabs("chat"); renderChatThread(); }
+function openChat(type,ref){
+  state.activeChat={type,ref};
+  state.lastRead[type+":"+ref]=new Date().toISOString();
+  tabs("chat");
+  renderChatThread();
+  updateChatBadge();
+}
 function renderChatList(){
   const keys={}; chats.forEach(m=>{ const k=m.thread_type+":"+m.thread_ref; if(!keys[k]) keys[k]={type:m.thread_type,ref:m.thread_ref,last:m}; });
-  document.getElementById("chat-list").innerHTML = Object.values(keys).map(t=>`<div onclick="openChat('${t.type}','${t.ref}')" class="bg-white border p-2 rounded cursor-pointer"><b>${t.type.toUpperCase()} #${t.ref}</b><div class="text-xs text-slate-500">${t.last.user_name}: ${t.last.body}</div></div>`).join("") || `<div class="text-slate-500">No chats yet.</div>`;
+  document.getElementById("chat-list").innerHTML = Object.values(keys).map(t=>`<div onclick="openChat('${t.type}','${t.ref}')" class="bg-white border p-2 rounded cursor-pointer"><b>${t.type.toUpperCase()} #${t.ref}</b><div class="text-xs text-slate-500">${t.last.user_name}: ${t.last.body||"[file]"}</div></div>`).join("") || `<div class="text-slate-500">No chats yet.</div>`;
 }
 function renderChatThread(){
   if(!state.activeChat) return;
   const {type,ref}=state.activeChat;
   document.getElementById("chat-title").textContent=`${type.toUpperCase()} #${ref}`;
   const msgs=chats.filter(m=>m.thread_type===type&&m.thread_ref===ref);
-  document.getElementById("chat-messages").innerHTML=msgs.map(m=>`<div><b>${m.user_name}:</b> ${m.body}</div>`).join("")||`<div class="text-slate-400">No messages yet.</div>`;
+  document.getElementById("chat-messages").innerHTML=msgs.map(m=>{
+    const fileLink = m.file_url ? `<div class="mt-1"><a href="${m.file_url}" target="_blank" class="text-blue-600 underline text-xs">📎 ${m.file_name||"attachment"}</a></div>` : "";
+    return `<div><b>${m.user_name}:</b> ${m.body||""}${fileLink}</div>`;
+  }).join("")||`<div class="text-slate-400">No messages yet.</div>`;
   document.getElementById("chat-thread").classList.remove("hidden");
 }
+document.getElementById("chat-file").onchange=e=>{
+  const f=e.target.files[0]||null;
+  state.chatFile=f;
+  document.getElementById("chat-file-name").textContent = f ? "Attached: "+f.name : "";
+};
 async function sendChat(){
   const input=document.getElementById("chat-input"); const body=input.value.trim();
-  if(!body||!state.activeChat) return;
+  if(!body&&!state.chatFile) return;
+  if(!state.activeChat) return;
   const {type,ref}=state.activeChat;
-  const {error}=await db.from("chat_messages").insert({thread_type:type,thread_ref:ref,user_name:state.staff.name,body});
+
+  let file_url=null, file_name=null;
+  if(state.chatFile){
+    try {
+      const fname=`${ref}/${Date.now()}-${state.chatFile.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
+      const {error:upErr}=await db.storage.from("chat-files").upload(fname,state.chatFile,{upsert:true});
+      if(!upErr){
+        const {data:pub}=db.storage.from("chat-files").getPublicUrl(fname);
+        file_url=pub.publicUrl;
+        file_name=state.chatFile.name;
+      }
+    } catch(e){}
+  }
+
+  const {error}=await db.from("chat_messages").insert({thread_type:type,thread_ref:ref,user_name:state.staff.name,body,file_url,file_name});
   if(error) return alert("Chat error: "+error.message);
+
   input.value="";
+  state.chatFile=null;
+  document.getElementById("chat-file-name").textContent="";
+  document.getElementById("chat-file").value="";
+}
+
+function updateChatBadge(){
+  const badge=document.getElementById("chat-badge");
+  if(!badge) return;
+  const unread=chats.filter(m=>{
+    const k=m.thread_type+":"+m.thread_ref;
+    const last=state.lastRead[k];
+    if(state.activeChat && state.activeChat.type===m.thread_type && state.activeChat.ref===m.thread_ref) return false;
+    return m.user_name!==state.staff?.name && (!last || new Date(m.created_at)>new Date(last));
+  }).length;
+  if(unread>0){
+    badge.textContent=unread>9?"9+":unread;
+    badge.classList.remove("hidden");
+  } else {
+    badge.classList.add("hidden");
+  }
 }
 
 let chatChannel=null;
@@ -642,8 +729,14 @@ function subscribeLiveChat(){
   if(chatChannel) db.removeChannel(chatChannel);
   chatChannel=db.channel("chat-live")
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"chat_messages"},payload=>{
-      chats.push(payload.new);
-      renderChatThread(); renderChatList();
+      const m=payload.new;
+      chats.push(m);
+      renderChatThread(); renderChatList(); updateChatBadge();
+      if(m.user_name!==state.staff?.name){
+        if("Notification" in window && Notification.permission==="granted"){
+          new Notification("Tafrivan Chat — "+m.user_name,{body:(m.body||"[file]")});
+        }
+      }
     }).subscribe();
 }
 
@@ -674,6 +767,8 @@ function tabs(t){
   if(t==="users") loadUsers();
   if(t==="chat") renderChatList();
   if(t==="quotes") renderQuotes();
+  if(t==="chat" && state.activeChat) state.lastRead[state.activeChat.type+":"+state.activeChat.ref]=new Date().toISOString();
+  updateChatBadge();
 }
 
 document.getElementById("b-client").onclick=()=>view("client");
@@ -701,7 +796,7 @@ document.getElementById("b-help-close").onclick=()=>document.getElementById("hel
 document.getElementById("b-notify").onclick=async()=>{
   if(!("Notification" in window)) return alert("Notifications not supported on this browser");
   const p = await Notification.requestPermission();
-  if(p==="granted") alert("Notifications enabled! You will get alerts for new assignments.");
+  if(p==="granted") alert("Notifications enabled! You will get alerts for new chat messages.");
   else alert("Notifications blocked. Enable in browser settings.");
 };
 
