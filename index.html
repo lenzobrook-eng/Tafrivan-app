@@ -169,7 +169,7 @@
     <div id="p-products" class="space-y-2 hidden">
       <input id="p-name" placeholder="Product name *" class="w-full border p-2 rounded text-sm"/>
       <select id="p-cat" class="w-full border p-2 rounded text-sm">
-        <option>Cameras</option><option>Alarms</option><option>Access</option><option>Smart Home</option><option>Services</option>
+        <option>Cameras</option><option>Alarms</option><option>Access</option><option>Gate Motors</option><option>Smart Home</option><option>Services</option>
       </select>
       <input id="p-price" type="number" placeholder="Price USD *" class="w-full border p-2 rounded text-sm"/>
       <input id="p-install" type="number" placeholder="Install USD" class="w-full border p-2 rounded text-sm"/>
@@ -230,10 +230,17 @@ let PRODUCTS = [
   {id:"pir",name:"Motion Sensor",category:"Alarms",price:25,install:9,blurb:"PIR"},
   {id:"beam",name:"Beam Sensor",category:"Alarms",price:109,install:25,blurb:"Perimeter"},
   {id:"keypad",name:"Smart Keypad",category:"Access",price:65,install:15,blurb:"Code"},
-  {id:"centurion-d3",name:"Centurion D3 Gate Motor",category:"Access",price:329,install:95,blurb:"300kg"},
-  {id:"centurion-d5",name:"Centurion D5-Evo",category:"Access",price:399,install:95,blurb:"500kg"},
-  {id:"centurion-d10",name:"Centurion D10",category:"Access",price:799,install:145,blurb:"1000kg"},
   {id:"video-door",name:"Video Doorbell",category:"Access",price:119,install:20,blurb:"Doorbell"},
+  {id:"centurion-d3",name:"Centurion D3 SMART Gate Motor",category:"Gate Motors",price:329,install:95,blurb:"Sliding gates up to 300 kg"},
+  {id:"centurion-d5-evo",name:"Centurion D5-Evo SMART Gate Motor",category:"Gate Motors",price:399,install:95,blurb:"Sliding gates up to 500 kg"},
+  {id:"centurion-d6",name:"Centurion D6 SMART Gate Motor",category:"Gate Motors",price:489,install:105,blurb:"Faster motor up to 600 kg"},
+  {id:"centurion-d10-turbo",name:"Centurion D10 Turbo Gate Motor",category:"Gate Motors",price:849,install:145,blurb:"High-speed up to 250 kg"},
+  {id:"centurion-d10",name:"Centurion D10 SMART Gate Motor",category:"Gate Motors",price:799,install:145,blurb:"Heavy gates up to 1,000 kg"},
+  {id:"centurion-d20",name:"Centurion D20 SMART Gate Motor",category:"Gate Motors",price:1290,install:195,blurb:"Industrial gates up to 2,000 kg"},
+  {id:"centurion-v300",name:"Centurion Vantage V300 Swing Motor",category:"Gate Motors",price:529,install:145,blurb:"Home swing gates 300 mm"},
+  {id:"centurion-v400",name:"Centurion Vantage V400 Swing Motor",category:"Gate Motors",price:599,install:145,blurb:"Larger swing gates 400 mm"},
+  {id:"centurion-v500",name:"Centurion Vantage V500 Swing Motor",category:"Gate Motors",price:669,install:155,blurb:"Commercial swing gates 500 mm"},
+  {id:"centurion-r6",name:"Centurion R6 Swing Gate Motor",category:"Gate Motors",price:749,install:165,blurb:"Rotary motor for swing gates"},
   {id:"smart-switch",name:"Smart Switch",category:"Smart Home",price:39,install:12,blurb:"Light"},
   {id:"smart-hub",name:"Smart Hub",category:"Smart Home",price:159,install:30,blurb:"Hub"},
   {id:"smart-plug",name:"Smart Plug",category:"Smart Home",price:19,install:0,blurb:"Plug"},
@@ -242,7 +249,7 @@ let PRODUCTS = [
   {id:"svc-maintenance",name:"Maintenance Contract (monthly)",category:"Services",price:45,install:0,blurb:"Monthly check & support"}
 ];
 
-const CATS = ["Cameras","Alarms","Access","Smart Home","Services"];
+const CATS = ["Cameras","Alarms","Access","Gate Motors","Smart Home","Services"];
 let state = {cat:"Cameras",cart:{},photos:[],estimate:null,lastQuote:null,staff:null,activeChat:null,rating:5,chatFile:null,lastRead:{}};
 let quotes=[],faults=[],chats=[];
 const fmt = n => "$" + Math.round(n).toLocaleString();
@@ -311,7 +318,7 @@ async function estimate(){
       const prompt = `You are a security estimator for Tafrivan. Catalog: ${PRODUCTS.map(p=>p.id+": "+p.name+" ($${p.price})").join(", ")}.
 Client selected: ${lines().map(l=>l.qty+"x "+l.name).join(", ")||"nothing"}.
 Property type: ${propType||"unknown"}. Needs: ${needs||"not specified"}. Client wants: ${wantsText||"none"}.
-Return JSON: {"summary":"...","estimateMin":0,"estimateMax":0,"breakdown":{"Cameras":{"min":0,"max":0,"items":"..."},"Alarms":{"min":0,"max":0,"items":"..."},"Access":{"min":0,"max":0,"items":"..."},"Smart Home":{"min":0,"max":0,"items":"..."},"Services":{"min":0,"max":0,"items":"..."}}}`;
+Return JSON: {"summary":"...","estimateMin":0,"estimateMax":0,"breakdown":{"Cameras":{"min":0,"max":0,"items":"..."},"Alarms":{"min":0,"max":0,"items":"..."},"Access":{"min":0,"max":0,"items":"..."},"Gate Motors":{"min":0,"max":0,"items":"..."},"Smart Home":{"min":0,"max":0,"items":"..."},"Services":{"min":0,"max":0,"items":"..."}}}`;
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_KEY}`,{
         method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt},...b64]}],generationConfig:{responseMimeType:"application/json",temperature:0.3}})
@@ -330,7 +337,7 @@ function toBase64(file){ return new Promise(res=>{ const r=new FileReader(); r.o
 function localBreakdown(){
   const photos = state.photos.length;
   const complexity = 1 + 0.15 * (photos - 1);
-  const cats = ["Cameras","Alarms","Access","Smart Home","Services"];
+  const cats = ["Cameras","Alarms","Access","Gate Motors","Smart Home","Services"];
   const breakdown = {};
   let minTotal = 0, maxTotal = 0;
   cats.forEach(cat=>{
@@ -353,7 +360,7 @@ function renderEstimate(r){
   let html=`<div class="font-bold text-lg">${fmt(r.min)} – ${fmt(r.max)}</div>`;
   html+=`<div class="text-xs text-slate-600 mb-2">${r.note}</div>`;
   if(r.breakdown){
-    const icons={Cameras:"📹",Alarms:"🚨",Access:"🚪","Smart Home":"🏠",Services:"🛠️"};
+    const icons={Cameras:"📹",Alarms:"🚨",Access:"🚪","Gate Motors":"⛓️","Smart Home":"🏠",Services:"🛠️"};
     html+=`<div class="space-y-1 border-t pt-2">`;
     Object.entries(r.breakdown).forEach(([cat,b])=>{
       if(b.min===0 && b.max===0) return;
